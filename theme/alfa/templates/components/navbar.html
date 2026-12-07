@@ -1,6 +1,7 @@
 <nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top">
   <div class="container">
     <a href="{{ url_for('views.static_html', route='/') }}" class="navbar-brand">
+      {% block navbar_brand %}
       {% if Configs.ctf_logo %}
         <img
             class="img-responsive ctf_logo"
@@ -11,6 +12,7 @@
       {% else %}
         <span class="brand-accent">{{ Configs.ctf_name or "Alfa CTF" }}</span>
       {% endif %}
+      {% endblock %}
     </a>
 
     <button
@@ -192,6 +194,7 @@
            change the site language themselves — see settings.html for the other
            half of this (the per-profile language field). #}
 
+        {% block navbar_theme_switch %}
         <li class="nav-item">
           <button class="nav-link theme-switch" type="button">
             <span data-bs-toggle="tooltip" data-bs-placement="bottom" title="{% trans %}Toggle theme{% endtrans %}">
@@ -203,6 +206,7 @@
             </span>
           </button>
         </li>
+        {% endblock %}
       </ul>
     </div>
   </div>

@@ -128,5 +128,5 @@ there (`GUARD_SID`, `GUARD_TEAM`).
 | `CTF_SCHEME` | CTFd + controller | `http` / `https`; drives cookie `Secure` and workspace URLs. |
 | `CTF_DOMAIN` | CTFd + controller | Base domain for workspace hosts and the cookie domain. |
 | `WORKSPACE_TOKEN_TTL` | CTFd plugin | Token lifetime (default 8h). |
-| `MAX_CONCURRENT_LABS` | CTFd plugin | Per-team running-lab quota. |
+| `MAX_CONCURRENT_LABS` | CTFd plugin | Running-lab quota in individual mode and for players without a team. For teams, the quota equals the current member count. |
 | `GUARD_TEAM` / `GUARD_SID` / `GUARD_SECRET` / `GUARD_LOGIN_URL` | guard (set by controller) | Per-session guard config. |

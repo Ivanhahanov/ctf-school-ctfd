@@ -3,6 +3,8 @@ kind: ConfigMap
 metadata:
   name: dashboard-lab-ops
   namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
   labels:
     grafana_dashboard: "1"
 data:

@@ -1,0 +1,8 @@
+{% extends "alfa/base.html" %}
+
+{% block stylesheets %}
+  {{ Assets.css("assets/scss/main.scss") }}
+  <link rel="stylesheet" href="{{ url_for('views.themes_beta', theme='malibu', path='css/malibu.css') }}">
+{% endblock %}
+
+{% block color_mode_script %}{% endblock %}

@@ -18,6 +18,8 @@ kind: ConfigMap
 metadata:
   name: dashboard-anti-cheat
   namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
   labels:
     grafana_dashboard: "1"
 data:

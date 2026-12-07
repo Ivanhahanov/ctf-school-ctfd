@@ -1,0 +1,10 @@
+{% extends "alfa/components/navbar.html" %}
+
+{% block navbar_brand %}
+  <span class="malibu-brand">
+    <span class="malibu-brand__sun" aria-hidden="true"></span>
+    <span>{{ Configs.ctf_name or "CTFd" }}</span>
+  </span>
+{% endblock %}
+
+{% block navbar_theme_switch %}{% endblock %}

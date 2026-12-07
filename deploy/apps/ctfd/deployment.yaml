@@ -100,7 +100,7 @@ spec:
               value: "${CTF_DOMAIN}"
             - name: CTF_SCHEME
               value: "${CTF_SCHEME}"
-            # Max concurrently running labs per team (user in non-team mode)
+            # Max concurrently running labs per individual player
             - name: MAX_CONCURRENT_LABS
               value: "2"
           resources:

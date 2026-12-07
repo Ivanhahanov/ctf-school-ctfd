@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!plugin/
+!plugin/**
+!plugin-tournaments/
+!plugin-tournaments/**
+!theme/
+!theme/**
+**/__pycache__/
+**/*.pyc

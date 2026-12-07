@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% set home = request.endpoint == 'views.static_html' and request.view_args.get('route') == 'index' %}
+{% set event_name = (Configs.ctf_name or "CTFd")|trim %}
+
+{% block page_title %}{% if home %}{{ event_name }}{% else %}{{ super() }}{% endif %}{% endblock %}
+
+{% block content %}
+  {% if home %}
+    {% set ru = (get_locale()|string).lower().startswith('ru') %}
+    {% set event_words = event_name.rsplit(' ', 1) %}
+    <section class="malibu-hero container" aria-labelledby="malibu-title">
+      <div class="malibu-hero__stage">
+        <img class="malibu-hero__image"
+             src="{{ url_for('views.themes_beta', theme='malibu', path='img/coast.webp') }}"
+             alt="" width="1672" height="941" fetchpriority="high">
+        <div class="malibu-hero__content">
+          <p class="malibu-hero__kicker">grand theft flaggs</p>
+          <h1 id="malibu-title">{{ event_words[0] }}{% if event_words|length == 2 %} <span>{{ event_words[1] }}</span>{% endif %}</h1>
+          {% if Configs.ctf_description %}
+            <p class="malibu-hero__description">{{ Configs.ctf_description }}</p>
+          {% endif %}
+          <div class="malibu-hero__actions">
+            <a class="btn btn-primary" href="{{ url_for('challenges.listing') }}">
+              {{ 'К заданиям' if ru else 'View challenges' }} <span aria-hidden="true">→</span>
+            </a>
+            {% if Configs.account_visibility != 'admins' and Configs.score_visibility != 'admins' %}
+              <a class="btn btn-outline-secondary" href="{{ url_for('scoreboard.listing') }}">
+                {% trans %}Scoreboard{% endtrans %}
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {# Leave editable event content on the page. Omit the built-in starter page
+     when it is still the default CTFd welcome screen. #}
+  {% if not home or ('A cool CTF platform from' not in content or 'to login and setup your CTF' not in content) %}
+    <div class="container {{ 'malibu-home-content' if home else 'malibu-page' }}">
+      {{ content | safe }}
+    </div>
+  {% endif %}
+{% endblock %}

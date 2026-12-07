@@ -28,7 +28,9 @@ from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from flask import Blueprint, jsonify, redirect, render_template_string, request, Response
+from flask import Blueprint, current_app, jsonify, redirect, render_template_string, request, Response
+from redis import Redis
+from redis.exceptions import LockError, RedisError
 
 from CTFd.models import Challenges, Solves, Submissions, Teams, Users, db
 from CTFd.plugins import (
@@ -454,6 +456,12 @@ def k8s_restart(salt: str, challenge_id: int):
 
 # ── Status helper ──────────────────────────────────────────────────────────────
 
+def _lab_limit(salt: str) -> int:
+    if salt.startswith("t"):
+        return Users.query.filter_by(team_id=int(salt[1:])).count()
+    return MAX_CONCURRENT_LABS
+
+
 def _challenge_name(cid: int) -> str:
     if not cid:
         return "Unknown challenge"
@@ -488,14 +496,14 @@ def _my_labs(salt: str) -> dict:
                 "expires":        st.get("expiredTime"),
             })
     labs.sort(key=lambda l: l["challenge_name"].lower())
-    return {"limit": MAX_CONCURRENT_LABS, "active": len(labs), "labs": labs}
+    return {"limit": _lab_limit(salt), "active": len(labs), "labs": labs}
 
 
-def _count_active_sessions(salt: str) -> int:
+def _count_active_sessions(salt: str) -> int | None:
     """Count LabSessions for this salt that are not being deleted."""
     body, status = k8s_list_by_salt(salt)
     if status != 200:
-        return 0
+        return None
     return sum(
         1 for item in body.get("items", [])
         if not item.get("metadata", {}).get("deletionTimestamp")
@@ -639,20 +647,45 @@ def labs_dashboard():
 @lab_api.route("/api/v1/lab/<int:challenge_id>/start", methods=["POST"])
 @authed_only
 def lab_start(challenge_id):
-    salt = _current_salt()
-    _, st = k8s_get(salt, challenge_id)
+    return _start_lab(_current_salt(), challenge_id)
+
+
+def _start_lab(salt: str, challenge_id: int):
+    redis = current_app.extensions.get("lab_manager_redis")
+    if redis is None:
+        return _start_lab_with_quota(salt, challenge_id)
+
+    # Keep the quota check and creation together across CTFd replicas.
+    lock = redis.lock(f"ctfd:lab-start:{salt}", timeout=60, blocking_timeout=5)
+    try:
+        with lock:
+            return _start_lab_with_quota(salt, challenge_id)
+    except LockError:
+        return jsonify({"success": False, "message": "Lab start is busy. Try again."}), 503
+    except RedisError:
+        logger.exception("Could not coordinate lab start")
+        return jsonify({"success": False, "message": "Could not coordinate lab start"}), 503
+
+
+def _start_lab_with_quota(salt: str, challenge_id: int):
+    body, st = k8s_get(salt, challenge_id)
     if st == 200:
         return jsonify({"success": True, "message": "Already running"})
+    if st != 404:
+        return jsonify({"success": False, "message": body.get("message", "Error")}), 503
 
+    limit = _lab_limit(salt)
     active = _count_active_sessions(salt)
-    if active >= MAX_CONCURRENT_LABS:
+    if active is None:
+        return jsonify({"success": False, "message": "Could not check the lab quota"}), 503
+    if active >= limit:
         return jsonify({
             "success":       False,
             "limit_reached": True,
             "active":        active,
-            "limit":         MAX_CONCURRENT_LABS,
+            "limit":         limit,
             "message": (
-                f"You already have {active} of {MAX_CONCURRENT_LABS} labs running. "
+                f"You already have {active} of {limit} labs running. "
                 "Stop one from the Labs page before starting another."
             ),
         }), 429
@@ -685,10 +718,7 @@ def lab_reload(challenge_id):
     # If nothing is running yet, a restart is just a start.
     _, st_get = k8s_get(salt, challenge_id)
     if st_get == 404:
-        body, st = k8s_create(salt, challenge_id, _lab_space_ref(challenge_id))
-        if st in (200, 201):
-            return jsonify({"success": True, "message": "Lab started"})
-        return jsonify({"success": False, "message": body.get("message", "Error")}), 500
+        return _start_lab(salt, challenge_id)
 
     # Fast in-place restart via annotation (no namespace teardown).
     body, st = k8s_restart(salt, challenge_id)
@@ -881,6 +911,12 @@ def load(app):
     _validate_secrets()
     with app.app_context():
         db.create_all()
+
+    redis_url = app.config.get("CACHE_REDIS_URL")
+    if redis_url:
+        app.extensions["lab_manager_redis"] = Redis.from_url(
+            redis_url, socket_connect_timeout=2, socket_timeout=2
+        )
 
     app.register_blueprint(lab_api)
     register_plugin_assets_directory(app, base_path="/plugins/lab_manager/assets/")

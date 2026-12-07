@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ get_locale() }}" data-bs-theme="dark" data-theme="dark">
 <head>
-  <title>{{ title or Configs.ctf_name }}</title>
+  <title>{% block page_title %}{{ title or Configs.ctf_name }}{% endblock %}</title>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="shortcut icon" href="{{ Configs.ctf_small_icon }}" type="image/x-icon">
@@ -17,7 +17,9 @@
 
   {{ Plugins.styles }}
 
-  {{ Assets.js("assets/js/color_mode_switcher.js", type=None) }}
+  {% block color_mode_script %}
+    {{ Assets.js("assets/js/color_mode_switcher.js", type=None) }}
+  {% endblock %}
 
   <script type="text/javascript">
       window.init = {
